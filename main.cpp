@@ -1,20 +1,13 @@
-#include "HuffmanTree.hpp"
 #include <iostream>
-#include <queue>
-#include "open_file.hpp"
-#include "map_bytes.hpp"
-#include "generate_binary.hpp"
-#include "uncompress.hpp"
-#include <map>
 #include <vector>
 #include <cstdint>
 #include <stdexcept>
 #include <cmath>
-#include "write_file.hpp"
 #include <cstring>
 #include <filesystem>
 #include "secret.hpp"
-#include "progressbar.hpp"
+#include "compress.hpp"
+#include "decompress.hpp"
 
 using namespace std;
 namespace fs = filesystem;
@@ -23,8 +16,6 @@ int main(int argc, char *argv[])
 {
 	try
 	{
-		MinHeap heapson;
-
 		if (argc < 2)
 		{
 			throw runtime_error("No arguments given");
@@ -65,74 +56,21 @@ int main(int argc, char *argv[])
 				throw runtime_error("Not enough arguments given");
 			}
 
-			auto target_path = argv[2];
-			vector<string> file_paths;
-
-			vector<string> file_names;
-
+			std::string target_path = argv[2];
+			std::vector<std::string> file_paths, file_names;
 			for (int i = 3; i < argc; i++)
 			{
 				file_paths.push_back(argv[i]);
 				file_names.push_back(fs::path(argv[i]).filename().string());
 			}
 
-			vector<vector<uint8_t>> binary_file_names;
-
-			for (const string &file_name : file_names)
-			{
-				vector<uint8_t> temp;
-				for (const auto &charr : file_name)
-				{
-					temp.push_back((uint8_t)charr);
-				}
-				binary_file_names.push_back(temp);
-			}
-
-			vector<vector<uint8_t>> bytes;
-
-			for (const string &file_path : file_paths)
-			{
-				vector<uint8_t> temp = open_file(file_path);
-
-				bytes.push_back(temp);
-			}
-
-			unsigned long long og_file_len = 0;
-			for (const auto &file_bytes : bytes)
-			{
-				og_file_len += 8 * file_bytes.size();
-			}
-
-			cout << "original file length:   ";
-			cout << og_file_len << " bits\n";
-
-			{ // holy scopes
-				map<uint8_t, int> mapped_bytes = map_bytes(bytes);
-				add_map_bytes(binary_file_names, mapped_bytes);
-
-				for (const auto &byte : mapped_bytes)
-				{
-					heapson.addNode(byte.second, byte.first);
-				}
-			}
-
-			HuffmanTree huffman(heapson);
-
-			vector<bool> binary_tree = huffman.binary_tree();
-
-			auto final_map = huffman.map_tree();
-
-			auto final_bin = final_binary(bytes, binary_tree, final_map, binary_file_names);
-
-			cout << "compressed file length: ";
-			cout << final_bin.size() << " bits\n";
-
-			double compression = 100.0 * final_bin.size() / og_file_len;
-			compression = floor(compression);
-
-			cout << "\nfile compressed to ~" << compression << "% of original size\n";
-
-			write_file(final_bin, target_path);
+			auto stats = compress(file_paths, file_names, target_path);
+			uint64_t orig = stats.original_bits;
+			uint64_t comp = stats.compressed_bits;
+			cout << "original file length:   " << orig << " bits\n";
+			cout << "compressed file length: " << comp << " bits\n";
+			double compression = 100.0 * (comp ? comp : 1) / (orig ? orig : 1);
+			cout << "\nfile compressed to ~" << floor(compression) << "% of original size\n";
 		}
 		else if (strcmp(argv[1], "-x") == 0)
 		{
@@ -141,27 +79,7 @@ int main(int argc, char *argv[])
 				throw runtime_error("Not enough arguments given");
 			}
 
-			auto file_path = argv[2];
-			auto target_path = argv[3];
-
-			vector<bool> bits_to_unc;
-			{
-				vector<uint8_t> bytes_to_unc = open_file(file_path);
-
-				for (const auto &byte : bytes_to_unc)
-				{
-					uint8_t mask = 1 << 7;
-
-					for (int i = 0; i < 8; i++)
-					{
-						bits_to_unc.push_back(byte & mask);
-						mask = mask >> 1;
-					}
-				}
-			}
-			auto unc = uncompress(bits_to_unc);
-
-			write_files(unc, target_path);
+			decompress(argv[2], argv[3]);
 		}
 	}
 	catch (runtime_error err)

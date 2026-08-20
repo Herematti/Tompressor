@@ -12,7 +12,7 @@ Node::Node()
 	left = nullptr;
 	right = nullptr;
 }
-Node::Node(int x)
+Node::Node(uint64_t x)
 {
 	frequency = x;
 	isLeaf = false;
@@ -20,7 +20,7 @@ Node::Node(int x)
 	left = nullptr;
 	right = nullptr;
 }
-Node::Node(int x, uint8_t key)
+Node::Node(uint64_t x, uint8_t key)
 {
 	frequency = x;
 	isLeaf = false;
@@ -29,7 +29,7 @@ Node::Node(int x, uint8_t key)
 	left = nullptr;
 	right = nullptr;
 }
-Node::Node(int x, bool leaf, uint8_t key)
+Node::Node(uint64_t x, bool leaf, uint8_t key)
 {
 	frequency = x;
 	isLeaf = leaf;
@@ -51,10 +51,10 @@ Node::Node(Node *x)
 
 MinHeap::MinHeap()
 {
-	storage.push_back(Node(-1));
+	storage.push_back(Node(static_cast<uint64_t>(0)));
 }
 
-void MinHeap::addNode(int val, uint8_t key)
+void MinHeap::addNode(uint64_t val, uint8_t key)
 {
 	storage.push_back(Node(val, true, key));
 	int id = storage.size() - 1;

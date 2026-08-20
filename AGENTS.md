@@ -36,3 +36,7 @@ Execution Rule:
 - Example: `./program.exe -arg`
 
 Do not execute binaries without the `./` prefix when running local files in the current working directory.
+
+## Response style
+
+- **No emojis at all.** Plain text only — write `OK` / `FAIL` instead of ✅ / ❌, no decorative symbols in headers or status lines.

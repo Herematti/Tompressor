@@ -5,22 +5,6 @@
 
 using namespace std;
 
-void HuffmanTree::print_helper(Node *node)
-{
-	if (node == nullptr)
-		return;
-
-	cout << "/";
-	if (node->isLeaf)
-	{
-		cout << (char)node->key;
-	}
-	cout << " ";
-
-	print_helper(node->left);
-	print_helper(node->right);
-}
-
 HuffmanTree::HuffmanTree(MinHeap heap)
 {
 	while (heap.size() > 1)
@@ -99,14 +83,6 @@ HuffmanTree::HuffmanTree(queue<bool> binary_tree)
 	}
 }
 
-void HuffmanTree::print()
-{
-	cout << '/';
-	cout << " ";
-	print_helper(root.left);
-	print_helper(root.right);
-}
-
 void HuffmanTree::binary_tree_helper(Node *node, bool direction, vector<bool> &bits)
 {
 	if (node == nullptr)
@@ -157,6 +133,27 @@ vector<bool> HuffmanTree::binary_tree() // fun fact -- a <bool> vector uses only
 	return bits;
 }
 
+// ------------------------------------------------------------------ Decoder
+
+HuffmanTree::Decoder::Decoder(const HuffmanTree &tree)
+	: root_(tree.root), cur_(&tree.root)
+{
+}
+
+bool HuffmanTree::Decoder::step(bool bit, uint8_t &out_byte)
+{
+	cur_ = bit ? cur_->right : cur_->left;
+	if (cur_ == nullptr)
+		throw runtime_error("corrupted archive: invalid huffman code path");
+	if (cur_->isLeaf)
+	{
+		out_byte = cur_->key;
+		cur_ = &root_;
+		return true;
+	}
+	return false;
+}
+
 void HuffmanTree::map_tree_helper(Node *node, map<uint8_t, vector<bool>> &map_final, vector<bool> path)
 {
 	if (node == nullptr)
@@ -187,23 +184,4 @@ map<uint8_t, vector<bool>> HuffmanTree::map_tree()
 	map_tree_helper(root.right, map_final, {1});
 
 	return map_final;
-}
-
-pair<uint8_t, bool> HuffmanTree::find_by_path(vector<bool> path)
-{
-	Node current = root;
-
-	for (bool direction : path)
-	{
-		if (!direction)
-		{
-			current = *current.left;
-		}
-		else
-		{
-			current = *current.right;
-		}
-	}
-
-	return {current.key, current.isLeaf};
 }

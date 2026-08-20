@@ -1,6 +1,19 @@
-# Step 8: build + verify
+# Step 8: build + verify  DONE
 
 All steps done. Build and prove the round-trip works with bounded memory.
+
+## Result (verified 2026-08-20)
+
+- `g++ *.cpp -o tom.exe -O3` — builds clean, no errors/warnings.
+- Small round-trip: `A_OK` `B_OK` `E_OK` (empty file included).
+- Large round-trip (~2 MiB): `BIG_OK`.
+- `-h`, `-o` unchanged (easter egg intact).
+- No old in-memory representation: `rg` for `vector<vector<uint8_t>>`,
+  `find_by_path`, `final_binary|map_bytes|open_file|uncompress\(|write_files`
+  → no matches in live `.cpp`.
+- Memory sanity (inspection): compress reads 64 KiB chunks, `BitWriter`
+  block-flushed per chunk; decompress holds one 64 KiB buffer + one filename;
+  `BitReader` uses a bounded 1 MiB sliding window. No full file in RAM.
 
 ## Build
 
