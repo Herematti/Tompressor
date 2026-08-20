@@ -40,7 +40,14 @@ void decompress(const std::string &archive, const std::string &dir)
     in.seekg(payload_start, std::ios::beg);
     BitReader br(in, total_bits);
 
-    generate_progressbar("UNCOMPRESSING");
+    // Progress is measured in decoded bytes (names + contents); the header
+    // stores exact byte lengths for every entry, so the total is known.
+    uint64_t total_bytes = 0;
+    for (uint32_t i = 0; i < h.file_count; i++)
+        total_bytes += h.entries[i].name_bytes + h.entries[i].content_bytes;
+
+    uint64_t done_bytes = 0;
+    progressbar_start("Uncompressing", total_bytes);
     for (uint32_t i = 0; i < h.file_count; i++)
     {
         // Filename: exactly name_bytes bytes.
@@ -53,6 +60,8 @@ void decompress(const std::string &archive, const std::string &dir)
                 ; // keep feeding bits until a full code decodes to a byte
             name[j] = static_cast<char>(b);
         }
+        done_bytes += h.entries[i].name_bytes;
+        progressbar_update(done_bytes);
 
         // Content: exactly content_bytes bytes, decoded into a 64 KiB
         // buffer and written in one shot per fill — never more than one
@@ -75,15 +84,14 @@ void decompress(const std::string &archive, const std::string &dir)
             }
             fo.write(reinterpret_cast<char *>(buf), static_cast<std::streamsize>(want));
             left -= want;
+            done_bytes += want;
+            progressbar_update(done_bytes);
         }
         fo.close();
         if (!fo)
             throw std::runtime_error("failed to write output file " + dir + "/" + name);
-
-        if (h.file_count > 1)
-            update_progressbar(static_cast<int>(i + 1), static_cast<int>(h.file_count));
     }
-    force_finish_progressbar();
+    progressbar_finish();
 
     std::cout << "\nuncompression succesful\n\n";
 }

@@ -109,7 +109,7 @@ CompressStats compress(const std::vector<std::string> &paths,
 
     BitWriter pw;
     uint64_t progress = 0;
-    generate_progressbar("COMPRESSING");
+    progressbar_start("Compressing", total_raw);
     for (size_t i = 0; i < paths.size(); i++)
     {
         for (char c : names[i])
@@ -127,15 +127,14 @@ CompressStats compress(const std::vector<std::string> &paths,
                 emit_byte(pw, chunk[j]);
             pos += got;
             progress += got;
-            update_progressbar(static_cast<int>(progress),
-                               static_cast<int>(total_raw));
+            progressbar_update(progress);
             pw.flush_partial(out);
         }
         r.close();
     }
     size_t payload_bits = static_cast<size_t>(payload_bits_total);
     pw.flush(out);
-    force_finish_progressbar();
+    progressbar_finish();
 
     CompressStats stats;
     stats.original_bits = 8 * total_raw;

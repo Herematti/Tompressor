@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <cmath>
 #include <cstring>
+#include <cstdio>
 #include <filesystem>
 #include "secret.hpp"
 #include "compress.hpp"
@@ -11,6 +12,24 @@
 
 using namespace std;
 namespace fs = filesystem;
+
+namespace
+{
+	std::string format_size(uint64_t bytes)
+	{
+		static const char *units[] = {"B", "KiB", "MiB", "GiB"};
+		double v = static_cast<double>(bytes);
+		size_t u = 0;
+		while (u + 1 < 4 && v >= 1024.0)
+		{
+			v /= 1024.0;
+			u++;
+		}
+		char buf[32];
+		std::snprintf(buf, sizeof(buf), "%.1f %s", v, units[u]);
+		return buf;
+	}
+} // namespace
 
 int main(int argc, char *argv[])
 {
@@ -67,8 +86,10 @@ int main(int argc, char *argv[])
 			auto stats = compress(file_paths, file_names, target_path);
 			uint64_t orig = stats.original_bits;
 			uint64_t comp = stats.compressed_bits;
-			cout << "original file length:   " << orig << " bits\n";
-			cout << "compressed file length: " << comp << " bits\n";
+
+			cout << "original file length:   " << format_size(orig / 8) << "\n";
+			cout << "compressed file length: " << format_size(comp / 8) << "\n";
+
 			double compression = 100.0 * (comp ? comp : 1) / (orig ? orig : 1);
 			cout << "\nfile compressed to ~" << floor(compression) << "% of original size\n";
 		}
